@@ -1,5 +1,11 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/", "has": [{ "type": "query", "key": "h", "value": "(?<h>.*)" }], "destination": "/story?h=:h", "permanent": false },
+    { "source": "/", "has": [{ "type": "query", "key": "hash", "value": "(?<hash>.*)" }], "destination": "/story?hash=:hash", "permanent": false },
+    { "source": "/", "has": [{ "type": "query", "key": "n", "value": "(?<n>.*)" }], "destination": "/story?n=:n", "permanent": false },
+    { "source": "/", "has": [{ "type": "query", "key": "view", "value": "story" }], "destination": "/story?view=story", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/s", "destination": "/api/share" },
     { "source": "/share", "destination": "/api/share" },
