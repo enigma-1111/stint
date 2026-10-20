@@ -114,3 +114,14 @@ test("middleware: markdown only for Accept: text/markdown", async () => {
   assert.equal(await mw.default(req("https://stint-tau.vercel.app/", "text/markdown", "POST")), undefined);
   fs.unlinkSync(tmp);
 });
+
+test("malformed JSON bodies get 400 JSON, not 500", async () => {
+  const bad = { method: "POST", headers: {} };
+  Object.defineProperty(bad, "body", { get() { throw new Error("Invalid JSON"); } });
+  const c = await call("contribute.js", bad);
+  assert.equal(c.code, 400); assert.ok(isStructured(c.body)); assert.equal(c.body.code, "invalid_json");
+  const bad2 = { method: "POST", headers: {} };
+  Object.defineProperty(bad2, "body", { get() { throw new Error("Invalid JSON"); } });
+  const m = await call("mcp.js", bad2);
+  assert.equal(m.code, 400); assert.equal(m.body.code, "parse_error"); assert.equal(m.body.error.code, -32700);
+});

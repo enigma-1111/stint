@@ -235,7 +235,12 @@ module.exports = withJsonErrors(async function handler(req, res) {
     sendError(res, 405, "POST only", "method_not_allowed", "POST a JSON-RPC 2.0 message (initialize, tools/list, tools/call) to /api/mcp.");
     return;
   }
-  let body = req.body;
+  let body;
+  try {
+    body = req.body; // Vercel's parser throws on malformed JSON
+  } catch {
+    body = null;
+  }
   if (typeof body === "string") {
     try { body = JSON.parse(body); } catch { body = null; }
   }

@@ -45,7 +45,13 @@ module.exports = withJsonErrors(async function handler(req, res) {
     sendError(res, 405, "POST only", "method_not_allowed", "Send POST /api/contribute with a JSON body { text, hash, rail, asset, kind, by }.");
     return;
   }
-  let body = req.body;
+  let body;
+  try {
+    body = req.body; // Vercel's parser throws on malformed JSON
+  } catch {
+    sendError(res, 400, "Invalid JSON body.", "invalid_json", "Send a JSON object { text, hash, rail, asset, kind, by } with Content-Type: application/json.");
+    return;
+  }
   if (typeof body === "string") {
     try { body = JSON.parse(body); } catch { body = {}; }
   }
