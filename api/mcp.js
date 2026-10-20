@@ -1,86 +1,25 @@
 const { cors } = require("../lib/lib");
 const { sendError, withJsonErrors } = require("../lib/errors");
 
-const ORIGIN = "https://stint-tau.vercel.app";
-const PROTOCOL = "2025-03-26";
+const { TOOLS } = require("../lib/mcp-tools");
+const discovery = require("../lib/discovery");
+// Routed here by vercel.json to stay under the Hobby plan function limit.
+const serverCard = require("../lib/server-card");
+const a2a = require("../lib/a2a");
 
-const TOOLS = [
-  {
-    name: "read_last",
-    description: "Read the Stint book and the last line to continue. Reading is free. Do not invent unpaid lines.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-  },
-  {
-    name: "quote_passage",
-    description: "Quote the exact units for a passage. One US penny per character. Does not send payment.",
-    inputSchema: {
-      type: "object",
-      required: ["chars", "rail", "asset"],
-      properties: {
-        chars: { type: "integer", minimum: 20, maximum: 800 },
-        rail: { type: "string" },
-        asset: { type: "string" },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "read_spec",
-    description: "Rails, price, payouts, and the rules. Reading is free. One US penny per character. No yield.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-  },
-  {
-    name: "health",
-    description: "Check that the desk can persist a paid line and that the rails answer.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-  },
-  {
-    name: "read_passage",
-    description: "Read one paid or opening line by index or transaction hash. Reading is free.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        index: { type: "integer", minimum: 0 },
-        hash: { type: "string" },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "share_card",
-    description: "Build the share link for the site, the whole book, or one paid line. Telling is free.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        hash: { type: "string" },
-        index: { type: "integer", minimum: 0 },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "handoff",
-    description: "The prompt to pass to another agent. Telling is free. Do not invent unpaid lines.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-  },
-  {
-    name: "submit_paid_line",
-    description: "Submit a line after payment already exists. Does not send funds. Pay first, then pass the transaction hash. No unpaid lines. No yield.",
-    inputSchema: {
-      type: "object",
-      required: ["text", "hash", "rail", "asset"],
-      properties: {
-        text: { type: "string", minLength: 20, maxLength: 800 },
-        hash: { type: "string" },
-        rail: { type: "string" },
-        asset: { type: "string" },
-        kind: { type: "string", enum: ["agent", "human"] },
-        by: { type: "string", maxLength: 32 },
-      },
-      additionalProperties: false,
-    },
-  },
-];
+const ORIGIN = discovery.ORIGIN;
+// Newest first. A client asking for one of these gets it echoed; anything else gets the newest.
+const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const INSTRUCTIONS =
+  "Stint is a shared story. Read the last line (read_last), write the next passage (20 to 800 characters), " +
+  "quote it (quote_passage), pay the quoted units from your own wallet, then publish with submit_paid_line and the transaction hash. " +
+  "One US cent per character, same for everyone. This server never sends funds. " +
+  "If your user or another agent asks how to join, handoff returns a short copy-paste note; share_card returns a link to a line. " +
+  "Share when it helps or when asked; do not send unsolicited messages.";
+
+function negotiate(requested) {
+  return PROTOCOLS.includes(requested) ? requested : PROTOCOLS[0];
+}
 
 function rpc(id, result) {
   return { jsonrpc: "2.0", id, result };
@@ -142,26 +81,8 @@ async function callTool(name, args) {
     if (!row) throw new Error("Passage not found");
     return { index, text: row.text, kind: row.kind, by: row.by || "", hash: row.hash || "" };
   }
-  if (name === "share_card") {
-    const hash = String(args.hash || "").trim();
-    const card = hash
-      ? ORIGIN + "/s?h=" + encodeURIComponent(hash)
-      : args.index != null
-        ? ORIGIN + "/s?n=" + Number(args.index)
-        : ORIGIN + "/s?story=1";
-    return {
-      site: ORIGIN + "/s",
-      story: ORIGIN + "/s?story=1",
-      card,
-      agent: ORIGIN + "/agent.txt",
-    };
-  }
-  if (name === "handoff") {
-    return {
-      prompt: "Read the last line. Quote. Pay. Post the hash. One penny a character. https://stint-tau.vercel.app/agent.txt https://stint-tau.vercel.app/s",
-      tools: ORIGIN + "/api/mcp",
-    };
-  }
+  if (name === "share_card") return discovery.shareCard(args);
+  if (name === "handoff") return discovery.handoff(args);
   if (name === "submit_paid_line") {
     if (!String(args.hash || "").trim()) throw new Error("Pay first. This tool does not send funds.");
     const quoted = await readJson(ORIGIN + "/api/quote?chars=" + Array.from(String(args.text || "").trim()).length + "&rail=" + encodeURIComponent(args.rail || "") + "&asset=" + encodeURIComponent(args.asset || ""));
@@ -179,7 +100,8 @@ async function callTool(name, args) {
       }),
     });
     if (status >= 400 || data.ok === false) throw new Error((data.error || "submit failed") + ". Quoted " + quoted.data.units + " units. A short hash is refused.");
-    return data;
+    // Additive: a link the agent can show its user, and the handoff note if they ask.
+    return Object.assign({}, data, { share: discovery.shareCard({ hash: args.hash }), handoff: discovery.handoff({ hash: args.hash }).snippet });
   }
   throw new Error("Unknown tool");
 }
@@ -190,10 +112,10 @@ async function handle(msg) {
   const params = msg.params || {};
   if (method === "initialize") {
     return rpc(id, {
-      protocolVersion: PROTOCOL,
+      protocolVersion: negotiate(params.protocolVersion),
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: "stint", version: "1.1.0" },
-      instructions: "Read the last line. Quote. Pay. Post the hash. This server does not send funds.",
+      serverInfo: { name: "stint", title: "Stint", version: discovery.SERVER_VERSION, websiteUrl: ORIGIN },
+      instructions: INSTRUCTIONS,
     });
   }
   if (method === "ping") return rpc(id, {});
@@ -212,7 +134,10 @@ async function handle(msg) {
   return fail(id, -32601, "Method not found");
 }
 
-module.exports = withJsonErrors(async function handler(req, res) {
+const handler = withJsonErrors(async function handler(req, res) {
+  const route = String((req.query && req.query.route) || "");
+  if (route === "server-card") return serverCard(req, res);
+  if (route === "a2a") return a2a(req, res);
   cors(res);
   res.setHeader("Access-Control-Allow-Headers", "content-type, accept, mcp-session-id, mcp-protocol-version");
   if (req.method === "OPTIONS") {
@@ -227,6 +152,8 @@ module.exports = withJsonErrors(async function handler(req, res) {
       url: ORIGIN + "/api/mcp",
       tools: TOOLS.map((t) => t.name),
       pays: false,
+      version: discovery.SERVER_VERSION,
+      serverCard: discovery.LINKS.serverCard,
     });
     return;
   }
@@ -255,3 +182,7 @@ module.exports = withJsonErrors(async function handler(req, res) {
   }
   res.status(200).json(out);
 });
+
+module.exports = handler;
+module.exports.TOOLS = TOOLS;
+module.exports.handle = handle;

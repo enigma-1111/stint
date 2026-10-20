@@ -6,6 +6,11 @@
     { "source": "/og.jpg", "destination": "/api/og" },
     { "source": "/og.jpeg", "destination": "/api/og" },
     { "source": "/og.png", "destination": "/api/og" },
+    { "source": "/api/mcp/server-card", "destination": "/api/mcp?route=server-card" },
+    { "source": "/.well-known/mcp/server-card.json", "destination": "/api/mcp?route=server-card" },
+    { "source": "/.well-known/mcp/server-card", "destination": "/api/mcp?route=server-card" },
+    { "source": "/.well-known/agent.json", "destination": "/.well-known/agent-card.json" },
+    { "source": "/api/a2a", "destination": "/api/mcp?route=a2a" },
     { "source": "/api", "destination": "/api/not-found" },
     { "source": "/api/:path*", "destination": "/api/not-found?path=:path*" }
   ],
@@ -140,6 +145,55 @@
         { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" },
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "X-Robots-Tag", "value": "all" }
+      ]
+    },
+    {
+      "source": "/api/mcp/server-card",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    {
+      "source": "/.well-known/mcp/server-card.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    {
+      "source": "/.well-known/mcp/server-card",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    {
+      "source": "/.well-known/agent.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Cache-Control", "value": "public, max-age=300" }
+      ]
+    },
+    {
+      "source": "/.well-known/agent-card.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=300" }
+      ]
+    },
+    {
+      "source": "/.well-known/ai-catalog.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/ai-catalog+json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=300" }
+      ]
+    },
+    {
+      "source": "/7e5088c0bf80b70a2f241ac66d6878af.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]
     }
   ]
