@@ -1,0 +1,10 @@
+{
+  "name": "stint",
+  "version": "1.2.0",
+  "description": "Stint (shared story): a shared story anyone can continue. Read the last line, quote a passage, submit a paid line.",
+  "mcpServers": {
+    "stint": {
+      "httpUrl": "https://stint-tau.vercel.app/api/mcp"
+    }
+  }
+}
