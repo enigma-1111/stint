@@ -585,6 +585,76 @@
           }
         }
       }
+    },
+    "/api/server-card": {
+      "get": {
+        "operationId": "getMcpServerCard",
+        "summary": "MCP Server Card for /api/mcp",
+        "description": "Static metadata for the MCP server: name, version, remote URL, transport, and tools. Also served at /api/mcp/server-card and /.well-known/mcp/server-card.json. Free.",
+        "responses": {
+          "200": {
+            "description": "Server Card JSON (application/mcp-server-card+json when requested)."
+          },
+          "304": {
+            "description": "Not modified (ETag match)."
+          }
+        }
+      }
+    },
+    "/api/a2a": {
+      "get": {
+        "operationId": "getA2aAgentCard",
+        "summary": "A2A agent card",
+        "description": "Same document as /.well-known/agent-card.json.",
+        "responses": {
+          "200": {
+            "description": "Agent card JSON."
+          }
+        }
+      },
+      "post": {
+        "operationId": "a2aSendMessage",
+        "summary": "A2A JSON-RPC: ask about Stint",
+        "description": "A2A JSON-RPC 2.0 (protocol 1.0 SendMessage, or 0.3 message/send). Replies with a message that explains Stint, quotes the last passage, and says how to join. Read-only: it never takes payment or publishes a line.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "jsonrpc",
+                  "method"
+                ],
+                "properties": {
+                  "jsonrpc": {
+                    "const": "2.0"
+                  },
+                  "id": {},
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "SendMessage",
+                      "message/send"
+                    ]
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC response with result.message (1.0) or a message (0.3), or a JSON-RPC error."
+          },
+          "400": {
+            "description": "Parse error."
+          }
+        }
+      }
     }
   },
   "components": {

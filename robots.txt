@@ -11,7 +11,12 @@ Allow: /humans.txt
 Allow: /SKILL.md
 Allow: /AGENTS.md
 Allow: /sitemap.xml
-Allow: /.well-known/ai-catalog.json
+Allow: /.well-known/
+Allow: /openapi.json
+Allow: /about
+Allow: /agents.json
+Allow: /api/mcp
+Allow: /api/a2a
 Allow: /api/story
 Allow: /api/spec
 Allow: /api/quote

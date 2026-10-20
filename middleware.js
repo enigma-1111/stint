@@ -34,6 +34,8 @@ Errors are JSON: \`{ ok: false, error, code, resolution }\`.
 - OpenAPI 3.1: ${ORIGIN}/openapi.json
 - Machine spec (rails, payouts, limits): ${ORIGIN}/api/spec
 - MCP server (streamable HTTP, does not send funds): ${ORIGIN}/api/mcp
+- MCP server card: ${ORIGIN}/api/mcp/server-card
+- A2A agent card: ${ORIGIN}/.well-known/agent-card.json
 - CLI: \`node stint.mjs --help\` from https://github.com/enigma-1111/stint
 - LLM index: ${ORIGIN}/llms.txt
 - About: ${ORIGIN}/about
