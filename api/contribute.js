@@ -1,5 +1,6 @@
 const { extras, verifyPay, persistChapter, readStore, findUsed, cors, normalizeKind, normalizeBy } = require("../lib/lib");
 const { MIN_CHARS, MAX_CHARS, charsOf, normalizeHash } = require("../lib/rails");
+const { sendError, withJsonErrors } = require("../lib/errors");
 const STINT = "0x0a370eE4286b42F6a1F0cE4E500669e03218b11E";
 const RH_RPC = "https://rpc.mainnet.chain.robinhood.com";
 
@@ -23,7 +24,7 @@ async function holdsStint(addr) {
   }
 }
 
-module.exports = async function handler(req, res) {
+module.exports = withJsonErrors(async function handler(req, res) {
   cors(res);
   if (req.method === "OPTIONS") {
     res.status(204).end();
@@ -40,10 +41,17 @@ module.exports = async function handler(req, res) {
     return;
   }
   if (req.method !== "POST") {
-    res.status(405).json({ ok: false, error: "POST only" });
+    res.setHeader("Allow", "GET, POST, OPTIONS");
+    sendError(res, 405, "POST only", "method_not_allowed", "Send POST /api/contribute with a JSON body { text, hash, rail, asset, kind, by }.");
     return;
   }
-  let body = req.body;
+  let body;
+  try {
+    body = req.body; // Vercel's parser throws on malformed JSON
+  } catch {
+    sendError(res, 400, "Invalid JSON body.", "invalid_json", "Send a JSON object { text, hash, rail, asset, kind, by } with Content-Type: application/json.");
+    return;
+  }
   if (typeof body === "string") {
     try { body = JSON.parse(body); } catch { body = {}; }
   }
@@ -54,11 +62,11 @@ module.exports = async function handler(req, res) {
   const asset = String(body.asset || body.token || "").toUpperCase();
   const chars = charsOf(text);
   if (chars < MIN_CHARS || chars > MAX_CHARS) {
-    res.status(400).json({ ok: false, error: "Write " + MIN_CHARS + " to " + MAX_CHARS + " characters." });
+    sendError(res, 400, "Write " + MIN_CHARS + " to " + MAX_CHARS + " characters.", "invalid_length", "Send " + MIN_CHARS + " to " + MAX_CHARS + " characters after trimming. Do not pay for a line outside that range.", { minChars: MIN_CHARS, maxChars: MAX_CHARS, chars });
     return;
   }
   if (!hash) {
-    res.status(400).json({ ok: false, error: "Need a transaction hash." });
+    sendError(res, 400, "Need a transaction hash.", "missing_hash", "Pay the quoted units first, then send the transaction hash, bitcoin txid, or solana signature as `hash`.");
     return;
   }
   const ua = String(req.headers["user-agent"] || "");
@@ -73,7 +81,7 @@ module.exports = async function handler(req, res) {
     if (used.text === text) {
       res.status(200).json({ ok: true, deduped: true, count: extras().length, kind: used.kind || kind, by: used.by || by, rail: used.rail || rail, asset: used.asset || asset, persisted: true });
     } else {
-      res.status(409).json({ ok: false, error: "This payment hash was already used for another line." });
+      sendError(res, 409, "This payment hash was already used for another line.", "hash_already_used", "Each payment can publish one line. Pay again for a new line.");
     }
     return true;
   };
@@ -82,7 +90,8 @@ module.exports = async function handler(req, res) {
     const store = await readStore();
     if (alreadyUsed(findUsed(store.chapters, hash))) return;
   } catch (err) {
-    res.status(err.status || 503).json({ ok: false, error: err.message || "Story store unavailable. Retry with the same hash." });
+    const status = err.status || 503;
+    sendError(res, status, err.message || "Story store unavailable. Retry with the same hash.", status === 409 ? "hash_already_used" : "store_unavailable", status === 409 ? "Each payment can publish one line. Pay again for a new line." : "Retry the same request with the same hash in a few seconds. Do not pay again.");
     return;
   }
 
@@ -90,11 +99,11 @@ module.exports = async function handler(req, res) {
   try {
     paid = await verifyPay(hash, chars, rail, asset);
   } catch (err) {
-    res.status(500).json({ ok: false, error: err.message || "verify failed" });
+    sendError(res, 500, err.message || "verify failed", "verify_failed", "The chain or price lookup failed. Retry the same request with the same hash in a few seconds. Do not pay again.");
     return;
   }
   if (!paid) {
-    res.status(400).json({ ok: false, error: "Payment not found yet. Wait and retry." });
+    sendError(res, 400, "Payment not found yet. Wait and retry.", "payment_not_found", "Wait for confirmation and retry with the same hash. Check that rail and asset match the payment and that it covers the quoted units for the trimmed text.");
     return;
   }
   const held = await holdsStint(paid.from);
@@ -116,11 +125,10 @@ module.exports = async function handler(req, res) {
     saved = await persistChapter(row);
   } catch (err) {
     const status = err.status || 503;
-    res.status(status).json({
-      ok: false,
-      error: err.message || "Could not save the line. Retry with the same hash.",
-      persisted: false,
-    });
+    sendError(res, status, err.message || "Could not save the line. Retry with the same hash.",
+      status === 409 ? "hash_already_used" : "persist_failed",
+      status === 409 ? "Each payment can publish one line. Pay again for a new line." : "The payment is verified but the line was not saved. Retry the same request with the same hash. Do not pay again.",
+      { persisted: false });
     return;
   }
   const rows = extras();
@@ -138,4 +146,4 @@ module.exports = async function handler(req, res) {
     held: Boolean(stored.held),
     persisted: true,
   });
-};
+});

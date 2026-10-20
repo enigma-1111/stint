@@ -1,4 +1,5 @@
 const fs = require("fs");
+const { withJsonErrors } = require("../lib/errors");
 const path = require("path");
 const { extras, remoteChapters, mergeBook, cors, OPENING } = require("../lib/lib");
 
@@ -18,7 +19,7 @@ function readJson(name, fallback) {
   return fallback;
 }
 
-module.exports = async function handler(req, res) {
+module.exports = withJsonErrors(async function handler(req, res) {
   cors(res);
   if (req.method === "OPTIONS") {
     res.status(204).end();
@@ -62,4 +63,4 @@ module.exports = async function handler(req, res) {
     voices: Array.from(voiceMap.values()).sort((a, b) => b.stints - a.stints || a.by.localeCompare(b.by)),
     ...payload,
   });
-};
+});

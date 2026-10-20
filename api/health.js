@@ -1,5 +1,6 @@
 const { extras, remoteChapters, cors } = require("../lib/lib");
 const { EVM_PAYOUT, BTC_PAYOUT, SOL_PAYOUT, CHAINS } = require("../lib/rails");
+const { withJsonErrors } = require("../lib/errors");
 
 async function ping(url, body) {
   try {
@@ -14,7 +15,7 @@ async function ping(url, body) {
   }
 }
 
-module.exports = async function handler(req, res) {
+module.exports = withJsonErrors(async function handler(req, res) {
   cors(res);
   if (req.method === "OPTIONS") {
     res.status(204).end();
@@ -40,5 +41,10 @@ module.exports = async function handler(req, res) {
     persist,
     payouts: { evm: EVM_PAYOUT, bitcoin: BTC_PAYOUT, solana: SOL_PAYOUT },
     ping: { evm, bitcoin: btc, solana: sol },
+    ...(ready ? {} : {
+      error: "One or more payment rails failed a health ping.",
+      code: "rails_degraded",
+      resolution: "See `ping` for which rail failed. Pay on a rail that is up, or retry in a minute.",
+    }),
   });
-};
+});

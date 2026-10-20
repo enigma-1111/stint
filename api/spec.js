@@ -1,7 +1,8 @@
 const { cors } = require("../lib/lib");
+const { withJsonErrors } = require("../lib/errors");
 const { publicCatalog, EVM_PAYOUT, BTC_PAYOUT, SOL_PAYOUT } = require("../lib/rails");
 
-module.exports = async function handler(req, res) {
+module.exports = withJsonErrors(async function handler(req, res) {
   cors(res);
   if (req.method === "OPTIONS") {
     res.status(204).end();
@@ -60,4 +61,4 @@ module.exports = async function handler(req, res) {
       "Payments cannot be returned. A confirmed send is final for humans and agents.",
     ],
   });
-};
+});

@@ -1,4 +1,5 @@
 const { cors } = require("../lib/lib");
+const { sendError, withJsonErrors } = require("../lib/errors");
 
 const ORIGIN = "https://stint-tau.vercel.app";
 const PROTOCOL = "2025-03-26";
@@ -211,7 +212,7 @@ async function handle(msg) {
   return fail(id, -32601, "Method not found");
 }
 
-module.exports = async function handler(req, res) {
+module.exports = withJsonErrors(async function handler(req, res) {
   cors(res);
   res.setHeader("Access-Control-Allow-Headers", "content-type, accept, mcp-session-id, mcp-protocol-version");
   if (req.method === "OPTIONS") {
@@ -230,15 +231,21 @@ module.exports = async function handler(req, res) {
     return;
   }
   if (req.method !== "POST") {
-    res.status(405).json({ ok: false, error: "POST only" });
+    res.setHeader("Allow", "GET, POST, OPTIONS");
+    sendError(res, 405, "POST only", "method_not_allowed", "POST a JSON-RPC 2.0 message (initialize, tools/list, tools/call) to /api/mcp.");
     return;
   }
-  let body = req.body;
+  let body;
+  try {
+    body = req.body; // Vercel's parser throws on malformed JSON
+  } catch {
+    body = null;
+  }
   if (typeof body === "string") {
     try { body = JSON.parse(body); } catch { body = null; }
   }
   if (!body || !body.method) {
-    res.status(400).json(fail(null, -32700, "Parse error"));
+    res.status(400).json(Object.assign(fail(null, -32700, "Parse error"), { ok: false, code: "parse_error", resolution: "Send a JSON-RPC 2.0 object with a method, e.g. {\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}." }));
     return;
   }
   const out = await handle(body);
@@ -247,4 +254,4 @@ module.exports = async function handler(req, res) {
     return;
   }
   res.status(200).json(out);
-};
+});

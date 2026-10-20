@@ -1,4 +1,5 @@
 const { cors } = require("../lib/lib");
+const { withJsonErrors } = require("../lib/errors");
 const CA = "0x0a370eE4286b42F6a1F0cE4E500669e03218b11E";
 const POOL = "https://pools.fun/token/" + CA;
 const PAIR = "0x1d8762b0c6104345364af0bc87569b42654a4905";
@@ -40,7 +41,7 @@ async function lifetime() {
   }
 }
 
-module.exports = async function handler(req, res) {
+module.exports = withJsonErrors(async function handler(req, res) {
   cors(res);
   if (req.method === "OPTIONS") {
     res.status(204).end();
@@ -90,4 +91,4 @@ module.exports = async function handler(req, res) {
   out.feesTotal = life.feesTotal;
   out.holders = count;
   res.status(200).json(out);
-};
+});
