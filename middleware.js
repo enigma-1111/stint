@@ -1,13 +1,9 @@
 // Vercel Routing Middleware: Markdown content negotiation for agents.
-// The matcher only fires when the request's Accept header asks for text/markdown,
-// so normal browsers never reach this code and keep getting the exact same HTML.
+// Runs for non-API paths but returns immediately (no response, request continues
+// unchanged) unless the Accept header asks for text/markdown, so browsers keep
+// getting the exact same HTML.
 export const config = {
-  matcher: [
-    {
-      source: "/((?!api/|_vercel/).*)",
-      has: [{ type: "header", key: "accept", value: "(?<accept>.*text/markdown.*)" }],
-    },
-  ],
+  matcher: ["/((?!api/|_vercel/).*)"],
 };
 
 const ORIGIN = "https://stint-tau.vercel.app";
