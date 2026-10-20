@@ -1,4 +1,5 @@
 const zlib = require("zlib");
+const { withJsonErrors } = require("../lib/errors");
 
 const W = 1200;
 const H = 630;
@@ -184,11 +185,11 @@ function image() {
   return CACHE;
 }
 
-module.exports = async function handler(req, res) {
+module.exports = withJsonErrors(async function handler(req, res) {
   const png = image();
   res.setHeader("Content-Type", "image/png");
   res.setHeader("Content-Length", String(png.length));
   res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.status(200).end(png);
-};
+});

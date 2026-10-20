@@ -1,5 +1,6 @@
 const { cors } = require("../lib/lib");
 const { quote, MIN_CHARS, MAX_CHARS } = require("../lib/rails");
+const { sendError, withJsonErrors } = require("../lib/errors");
 
 function param(req, url, key, fallback) {
   const q = req.query && req.query[key];
@@ -7,7 +8,7 @@ function param(req, url, key, fallback) {
   return url.searchParams.get(key) || fallback;
 }
 
-module.exports = async function handler(req, res) {
+module.exports = withJsonErrors(async function handler(req, res) {
   cors(res);
   if (req.method === "OPTIONS") {
     res.status(204).end();
@@ -18,17 +19,19 @@ module.exports = async function handler(req, res) {
   const rail = param(req, url, "rail", "robinhood");
   const asset = param(req, url, "asset", "");
   if (chars < 1) {
-    res.status(400).json({ ok: false, error: "chars required" });
+    sendError(res, 400, "chars required", "missing_chars", "Pass chars as an integer from " + MIN_CHARS + " to " + MAX_CHARS + ", e.g. /api/quote?chars=120&rail=base&asset=USDC.", { minChars: MIN_CHARS, maxChars: MAX_CHARS });
     return;
   }
   if (chars < MIN_CHARS || chars > MAX_CHARS) {
-    res.status(400).json({ ok: false, error: "Write " + MIN_CHARS + " to " + MAX_CHARS + " characters.", minChars: MIN_CHARS, maxChars: MAX_CHARS });
+    sendError(res, 400, "Write " + MIN_CHARS + " to " + MAX_CHARS + " characters.", "invalid_length", "Count the trimmed passage in characters (code points) and quote " + MIN_CHARS + " to " + MAX_CHARS + ".", { minChars: MIN_CHARS, maxChars: MAX_CHARS });
     return;
   }
   try {
     const q = await quote(chars, rail, asset);
     res.status(200).json({ ok: true, ...q });
   } catch (err) {
-    res.status(400).json({ ok: false, error: err.message || "quote failed" });
+    const msg = (err && err.message) || "quote failed";
+    const priceFeed = /price|feed/i.test(msg);
+    sendError(res, 400, msg, priceFeed ? "price_unavailable" : "quote_failed", priceFeed ? "The live price feed is down. Retry shortly or pay with a stablecoin (USDC, USDT, USDG)." : "Check rail and asset against GET /api/spec, then retry.");
   }
-};
+});

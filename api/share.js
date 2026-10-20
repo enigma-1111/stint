@@ -1,4 +1,5 @@
 const fs = require("fs");
+const { withJsonErrors } = require("../lib/errors");
 const path = require("path");
 const { extras, remoteChapters, mergeBook, OPENING } = require("../lib/lib");
 
@@ -65,8 +66,6 @@ function cardMeta(title, desc, canonical, type) {
     "<meta property=\"og:image:height\" content=\"630\"/>",
     "<meta property=\"og:image:alt\" content=\"" + alt + "\"/>",
     "<meta name=\"twitter:card\" content=\"summary_large_image\"/>",
-    "<meta name=\"twitter:site\" content=\"@nft_Art\"/>",
-    "<meta name=\"twitter:creator\" content=\"@nft_Art\"/>",
     "<meta name=\"twitter:title\" content=\"" + esc(clip(title, 70)) + "\"/>",
     "<meta name=\"twitter:description\" content=\"" + esc(clip(desc, 200)) + "\"/>",
     "<meta name=\"twitter:image\" content=\"" + IMAGE + "\"/>",
@@ -74,7 +73,17 @@ function cardMeta(title, desc, canonical, type) {
   ].join("");
 }
 
-module.exports = async function handler(req, res) {
+// Link-preview crawlers need the Open Graph card below, so they keep the 200 HTML.
+// Everyone else (browsers, agents, curl) gets a real HTTP 302 to the same target
+// the card's script would have sent them to.
+const PREVIEW_BOTS = /facebookexternalhit|facebot|twitterbot|slackbot|discordbot|linkedinbot|telegrambot|whatsapp|skypeuripreview|pinterest|redditbot|embedly|iframely|vkshare|mastodon|cardyb|bluesky|applebot|googlebot|bingbot|yandex|duckduckbot|snapchat|line-poker|kakaotalk|viber|signal|outbrain|quora link preview|nuzzel|bitlybot|tumblr|w3c_validator|metainspector|opengraph|preview/i;
+
+function wantsCard(req) {
+  const ua = String((req.headers && req.headers["user-agent"]) || "");
+  return PREVIEW_BOTS.test(ua);
+}
+
+module.exports = withJsonErrors(async function handler(req, res) {
   const url = new URL(req.url, LIVE);
   const hash = String(url.searchParams.get("h") || url.searchParams.get("hash") || "").trim();
   const n = parseInt(url.searchParams.get("n") || "", 10);
@@ -117,6 +126,16 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  if (!wantsCard(req)) {
+    res.setHeader("Location", target);
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Vary", "User-Agent");
+    res.setHeader("Link", "<" + canonical + ">; rel=\"canonical\"");
+    res.status(302).send("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"/><title>" + esc(title) + "</title></head><body><p><a href=\"" + esc(target) + "\">Open this line</a></p></body></html>");
+    return;
+  }
+
   const html = "<!DOCTYPE html><html lang=\"en\"><head>" +
     cardMeta(title, desc, canonical, type) +
     "<script>location.replace(" + JSON.stringify(target) + ");</script>" +
@@ -127,5 +146,6 @@ module.exports = async function handler(req, res) {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "all");
+  res.setHeader("Vary", "User-Agent");
   res.status(200).send(html);
-};
+});
