@@ -586,21 +586,6 @@
         }
       }
     },
-    "/api/server-card": {
-      "get": {
-        "operationId": "getMcpServerCard",
-        "summary": "MCP Server Card for /api/mcp",
-        "description": "Static metadata for the MCP server: name, version, remote URL, transport, and tools. Also served at /api/mcp/server-card and /.well-known/mcp/server-card.json. Free.",
-        "responses": {
-          "200": {
-            "description": "Server Card JSON (application/mcp-server-card+json when requested)."
-          },
-          "304": {
-            "description": "Not modified (ETag match)."
-          }
-        }
-      }
-    },
     "/api/a2a": {
       "get": {
         "operationId": "getA2aAgentCard",
@@ -652,6 +637,21 @@
           },
           "400": {
             "description": "Parse error."
+          }
+        }
+      }
+    },
+    "/api/mcp/server-card": {
+      "get": {
+        "operationId": "getMcpServerCard",
+        "summary": "MCP Server Card for /api/mcp",
+        "description": "Static metadata for the MCP server: name, version, remote URL, transport, and tools. Also served at /.well-known/mcp/server-card.json. Free.",
+        "responses": {
+          "200": {
+            "description": "Server Card JSON (application/mcp-server-card+json when requested)."
+          },
+          "304": {
+            "description": "Not modified (ETag match)."
           }
         }
       }

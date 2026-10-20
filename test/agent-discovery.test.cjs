@@ -22,7 +22,10 @@ function mockRes() {
 }
 async function call(mod, req) {
   const res = mockRes();
-  await require(path.join(ROOT, "api", mod))(Object.assign({ method: "GET", headers: {}, url: "/" }, req), res);
+  const route = { "server-card.js": "server-card", "a2a.js": "a2a" }[mod];
+  const target = route ? "mcp.js" : mod;
+  const base = { method: "GET", headers: {}, url: "/", query: route ? { route } : {} };
+  await require(path.join(ROOT, "api", target))(Object.assign(base, req), res);
   return res;
 }
 const mcp = (body) => call("mcp.js", { method: "POST", body });
@@ -159,7 +162,11 @@ test("vercel.json routes new paths before the /api catch-all", () => {
   for (const s of ["/api/mcp/server-card", "/.well-known/mcp/server-card.json", "/.well-known/agent.json"]) {
     assert.ok(src.indexOf(s) >= 0 && src.indexOf(s) < catchAll, s);
   }
-  assert.equal(v.rewrites.find((r) => r.source === "/api/mcp/server-card").destination, "/api/server-card");
+  assert.equal(v.rewrites.find((r) => r.source === "/api/mcp/server-card").destination, "/api/mcp?route=server-card");
+  assert.equal(v.rewrites.find((r) => r.source === "/api/a2a").destination, "/api/mcp?route=a2a");
+  assert.ok(src.indexOf("/api/a2a") < catchAll);
+  // Vercel Hobby allows 12 functions per deployment; stay under it.
+  assert.ok(fs.readdirSync(path.join(ROOT, "api")).filter((f) => f.endsWith(".js")).length <= 11);
 });
 
 test("sitemap, robots, IndexNow key", () => {

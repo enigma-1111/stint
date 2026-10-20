@@ -3,6 +3,9 @@ const { sendError, withJsonErrors } = require("../lib/errors");
 
 const { TOOLS } = require("../lib/mcp-tools");
 const discovery = require("../lib/discovery");
+// Routed here by vercel.json to stay under the Hobby plan function limit.
+const serverCard = require("../lib/server-card");
+const a2a = require("../lib/a2a");
 
 const ORIGIN = discovery.ORIGIN;
 // Newest first. A client asking for one of these gets it echoed; anything else gets the newest.
@@ -132,6 +135,9 @@ async function handle(msg) {
 }
 
 const handler = withJsonErrors(async function handler(req, res) {
+  const route = String((req.query && req.query.route) || "");
+  if (route === "server-card") return serverCard(req, res);
+  if (route === "a2a") return a2a(req, res);
   cors(res);
   res.setHeader("Access-Control-Allow-Headers", "content-type, accept, mcp-session-id, mcp-protocol-version");
   if (req.method === "OPTIONS") {
