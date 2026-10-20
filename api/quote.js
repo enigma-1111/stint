@@ -1,5 +1,5 @@
-const { cors } = require("./lib");
-const { quote } = require("./rails");
+const { cors } = require("../lib/lib");
+const { quote, MIN_CHARS, MAX_CHARS } = require("../lib/rails");
 
 function param(req, url, key, fallback) {
   const q = req.query && req.query[key];
@@ -19,6 +19,10 @@ module.exports = async function handler(req, res) {
   const asset = param(req, url, "asset", "");
   if (chars < 1) {
     res.status(400).json({ ok: false, error: "chars required" });
+    return;
+  }
+  if (chars < MIN_CHARS || chars > MAX_CHARS) {
+    res.status(400).json({ ok: false, error: "Write " + MIN_CHARS + " to " + MAX_CHARS + " characters.", minChars: MIN_CHARS, maxChars: MAX_CHARS });
     return;
   }
   try {

@@ -1,4 +1,4 @@
-const { cors } = require("./lib");
+const { cors } = require("../lib/lib");
 const CA = "0x0a370eE4286b42F6a1F0cE4E500669e03218b11E";
 const POOL = "https://pools.fun/token/" + CA;
 const PAIR = "0x1d8762b0c6104345364af0bc87569b42654a4905";

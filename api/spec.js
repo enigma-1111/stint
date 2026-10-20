@@ -1,5 +1,5 @@
-const { cors } = require("./lib");
-const { publicCatalog, EVM_PAYOUT, BTC_PAYOUT, SOL_PAYOUT } = require("./rails");
+const { cors } = require("../lib/lib");
+const { publicCatalog, EVM_PAYOUT, BTC_PAYOUT, SOL_PAYOUT } = require("../lib/rails");
 
 module.exports = async function handler(req, res) {
   cors(res);

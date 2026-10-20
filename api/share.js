@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { extras, remoteChapters, mergeBook, OPENING } = require("./lib");
+const { extras, remoteChapters, mergeBook, OPENING } = require("../lib/lib");
 
 const LIVE = "https://stint-tau.vercel.app";
 const IMAGE = LIVE + "/og.png";
