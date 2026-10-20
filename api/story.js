@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { extras, remoteChapters, mergeBook, cors, OPENING } = require("./lib");
+const { extras, remoteChapters, mergeBook, cors, OPENING } = require("../lib/lib");
 
 function readJson(name, fallback) {
   const tries = [

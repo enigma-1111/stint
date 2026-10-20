@@ -1,4 +1,5 @@
-const { extras, verifyPay, persistChapter, cors, normalizeKind, normalizeBy } = require("./lib");
+const { extras, verifyPay, persistChapter, readStore, findUsed, cors, normalizeKind, normalizeBy } = require("../lib/lib");
+const { MIN_CHARS, MAX_CHARS, charsOf, normalizeHash } = require("../lib/rails");
 const STINT = "0x0a370eE4286b42F6a1F0cE4E500669e03218b11E";
 const RH_RPC = "https://rpc.mainnet.chain.robinhood.com";
 
@@ -47,14 +48,13 @@ module.exports = async function handler(req, res) {
     try { body = JSON.parse(body); } catch { body = {}; }
   }
   body = body || {};
-  const raw = String(body.text || "");
-  const text = raw.trim();
-  const hash = String(body.hash || body.txid || body.signature || "").trim();
+  const text = String(body.text || "").trim();
   const rail = String(body.rail || body.chain || "robinhood").toLowerCase();
+  const hash = normalizeHash(body.hash || body.txid || body.signature || "", rail);
   const asset = String(body.asset || body.token || "").toUpperCase();
-  const chars = Array.from(raw).length;
-  if (chars < 20 || chars > 800 || !text) {
-    res.status(400).json({ ok: false, error: "Write 20 to 800 characters." });
+  const chars = charsOf(text);
+  if (chars < MIN_CHARS || chars > MAX_CHARS) {
+    res.status(400).json({ ok: false, error: "Write " + MIN_CHARS + " to " + MAX_CHARS + " characters." });
     return;
   }
   if (!hash) {
@@ -65,45 +65,77 @@ module.exports = async function handler(req, res) {
   const inferred = /stintcli|stint-agent/i.test(ua) ? "agent" : "human";
   const kind = normalizeKind(body.kind || body.voice || inferred);
   const by = normalizeBy(body.by || body.name || body.agent, kind);
+
+  // Used-hash check against memory and the durable store, before verifying.
+  // A retry of the exact same line is idempotent; any other reuse is refused.
+  const alreadyUsed = (used) => {
+    if (!used) return false;
+    if (used.text === text) {
+      res.status(200).json({ ok: true, deduped: true, count: extras().length, kind: used.kind || kind, by: used.by || by, rail: used.rail || rail, asset: used.asset || asset, persisted: true });
+    } else {
+      res.status(409).json({ ok: false, error: "This payment hash was already used for another line." });
+    }
+    return true;
+  };
   try {
-    const paid = await verifyPay(hash, chars, rail, asset);
-    if (!paid) {
-      res.status(400).json({ ok: false, error: "Payment not found yet. Wait and retry." });
-      return;
-    }
-    const rows = extras();
-    if (rows.some((r) => r.hash === hash)) {
-      res.status(200).json({ ok: true, deduped: true, count: rows.length, kind, by, rail: paid.rail, asset: paid.asset });
-      return;
-    }
-    const held = await holdsStint(paid.from);
-    const row = {
-      text,
-      hash,
-      chars,
-      kind,
-      by,
-      from: paid.from || "",
-      block: paid.block,
-      rail: paid.rail,
-      asset: paid.asset,
-      at: new Date().toISOString(),
-      held,
-    };
-    rows.push(row);
-    const persisted = await persistChapter(row).catch(() => false);
-    res.status(200).json({
-      ok: true,
-      count: rows.length,
-      block: paid.block,
-      kind,
-      by,
-      rail: paid.rail,
-      asset: paid.asset,
-      held,
-      persisted: Boolean(persisted),
-    });
+    if (alreadyUsed(findUsed(extras(), hash))) return;
+    const store = await readStore();
+    if (alreadyUsed(findUsed(store.chapters, hash))) return;
+  } catch (err) {
+    res.status(err.status || 503).json({ ok: false, error: err.message || "Story store unavailable. Retry with the same hash." });
+    return;
+  }
+
+  let paid;
+  try {
+    paid = await verifyPay(hash, chars, rail, asset);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message || "verify failed" });
+    return;
   }
+  if (!paid) {
+    res.status(400).json({ ok: false, error: "Payment not found yet. Wait and retry." });
+    return;
+  }
+  const held = await holdsStint(paid.from);
+  const row = {
+    text,
+    hash,
+    chars,
+    kind,
+    by,
+    from: paid.from || "",
+    block: paid.block,
+    rail: paid.rail,
+    asset: paid.asset,
+    at: new Date().toISOString(),
+    held,
+  };
+  let saved;
+  try {
+    saved = await persistChapter(row);
+  } catch (err) {
+    const status = err.status || 503;
+    res.status(status).json({
+      ok: false,
+      error: err.message || "Could not save the line. Retry with the same hash.",
+      persisted: false,
+    });
+    return;
+  }
+  const rows = extras();
+  const stored = saved.existing || row;
+  if (!findUsed(rows, stored.hash)) rows.push(stored);
+  res.status(200).json({
+    ok: true,
+    deduped: Boolean(saved.existing),
+    count: rows.length,
+    block: stored.block,
+    kind: stored.kind,
+    by: stored.by,
+    rail: stored.rail,
+    asset: stored.asset,
+    held: Boolean(stored.held),
+    persisted: true,
+  });
 };

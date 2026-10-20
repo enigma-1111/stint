@@ -29,7 +29,7 @@ function args() {
 }
 
 function charsOf(text) {
-  return Array.from(text).length;
+  return Array.from(String(text).trim()).length;
 }
 
 async function get(path) {
@@ -100,6 +100,7 @@ async function quoteCmd(flags, rest) {
   const asset = String(flags.asset || flags.token || "");
   if (n < 20) console.log("Too short. Minimum 20 characters.");
   if (n > 800) console.log("Too long. Maximum 800 characters.");
+  if (text && (n < 20 || n > 800)) { process.exitCode = 1; return; }
   if (!text) {
     const spec = await get("/api/spec");
     console.log(JSON.stringify(spec.rails, null, 2));

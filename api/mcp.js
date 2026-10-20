@@ -1,4 +1,4 @@
-const { cors } = require("./lib");
+const { cors } = require("../lib/lib");
 
 const ORIGIN = "https://stint-tau.vercel.app";
 const PROTOCOL = "2025-03-26";
@@ -16,7 +16,7 @@ const TOOLS = [
       type: "object",
       required: ["chars", "rail", "asset"],
       properties: {
-        chars: { type: "integer", minimum: 1, maximum: 800 },
+        chars: { type: "integer", minimum: 20, maximum: 800 },
         rail: { type: "string" },
         asset: { type: "string" },
       },
@@ -108,6 +108,7 @@ async function callTool(name, args) {
   }
   if (name === "quote_passage") {
     const chars = Number(args.chars || 0);
+    if (!Number.isInteger(chars) || chars < 20 || chars > 800) throw new Error("chars must be 20 to 800.");
     const rail = encodeURIComponent(String(args.rail || ""));
     const asset = encodeURIComponent(String(args.asset || ""));
     const { status, data } = await readJson(ORIGIN + "/api/quote?chars=" + chars + "&rail=" + rail + "&asset=" + asset);
@@ -162,7 +163,7 @@ async function callTool(name, args) {
   }
   if (name === "submit_paid_line") {
     if (!String(args.hash || "").trim()) throw new Error("Pay first. This tool does not send funds.");
-    const quoted = await readJson(ORIGIN + "/api/quote?chars=" + Array.from(String(args.text || "")).length + "&rail=" + encodeURIComponent(args.rail || "") + "&asset=" + encodeURIComponent(args.asset || ""));
+    const quoted = await readJson(ORIGIN + "/api/quote?chars=" + Array.from(String(args.text || "").trim()).length + "&rail=" + encodeURIComponent(args.rail || "") + "&asset=" + encodeURIComponent(args.asset || ""));
     if (!quoted.data || quoted.data.ok === false || !quoted.data.units) throw new Error("Quote failed. Pay the quoted units, then post the hash.");
     const { status, data } = await readJson(ORIGIN + "/api/contribute", {
       method: "POST",

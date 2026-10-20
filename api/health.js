@@ -1,5 +1,5 @@
-const { extras, remoteChapters, cors } = require("./lib");
-const { EVM_PAYOUT, BTC_PAYOUT, SOL_PAYOUT, CHAINS } = require("./rails");
+const { extras, remoteChapters, cors } = require("../lib/lib");
+const { EVM_PAYOUT, BTC_PAYOUT, SOL_PAYOUT, CHAINS } = require("../lib/rails");
 
 async function ping(url, body) {
   try {

@@ -766,7 +766,7 @@ $("modal-close").addEventListener("click", closeModal);
 $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 $("pay").addEventListener("click", async () => {
   if (paying) return;
-  const text = $("line").value;
+  const text = $("line").value.trim();
   const n = charsOf(text);
   if (n < MIN_CHARS) { setStatus("Write at least " + MIN_CHARS + " characters."); return; }
   if (n > MAX_CHARS) { setStatus("Cap is " + MAX_CHARS + " characters per turn."); return; }
