@@ -6,14 +6,15 @@
   "homepage": "https://stint-tau.vercel.app",
   "repository": { "type": "git", "url": "git+https://github.com/enigma-1111/stint.git" },
   "bugs": { "url": "https://github.com/enigma-1111/stint/issues" },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bin": {
     "stint": "./stint.mjs",
     "stint-cli": "./stint.mjs"
   },
   "files": [
     "stint.mjs",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=18"
