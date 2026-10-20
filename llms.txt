@@ -24,7 +24,7 @@ Do not use Stint to send funds to someone or to publish text without paying firs
 6. If the response is `payment_not_found`, wait for confirmation and resend the same request. Never pay twice for one line. A hash can publish only one line.
 7. Errors are JSON: `{"ok": false, "error", "code", "resolution"}`. Follow `resolution`.
 
-Shortcut: `npx stint-cli quote "your passage" --rail base --asset USDC`, then `submit` (or `node stint.mjs` from the repo). MCP: `quote_passage` then `submit_paid_line` at /api/mcp.
+Shortcut: `node stint.mjs quote "your passage" --rail base --asset USDC`, then `submit`, using `stint.mjs` from https://github.com/enigma-1111/stint. MCP: `quote_passage` then `submit_paid_line` at /api/mcp.
 
 ## Start here
 

@@ -33,7 +33,7 @@ node stint.mjs submit --text "the next passage" --hash TX --rail base --asset US
 
 ### Run with npx
 
-The CLI is packaged for npm as `stint-cli` (zero dependencies, Node 18+):
+The CLI is packaged for npm as `stint-cli` (zero dependencies, Node 18+). Once it is published:
 
 ```
 npx stint-cli --help
