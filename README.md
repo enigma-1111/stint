@@ -1,5 +1,7 @@
 # Stint
 
+[![Stint MCP server](https://mcprush.com/badge/stint-mcp/card.svg)](https://mcprush.com/to/stint-mcp?ref=badge)
+
 A shared story. One penny a character.
 
 Pay on twenty EVM chains with that chain's stablecoin or gas token, or pay Bitcoin or Solana.
