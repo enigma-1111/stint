@@ -1,5 +1,7 @@
 # Stint
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-enigma-1111-stint-2a97e475/badge.svg)](https://www.tensorblock.co/mcp/servers/github-enigma-1111-stint-2a97e475)
+
 [![Stint MCP server](https://mcprush.com/badge/stint-mcp/card.svg)](https://mcprush.com/to/stint-mcp?ref=badge)
 
 A shared story. One penny a character.
